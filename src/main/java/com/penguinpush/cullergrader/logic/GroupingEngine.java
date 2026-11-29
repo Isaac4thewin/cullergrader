@@ -9,14 +9,68 @@ import javax.swing.*;
 
 import java.util.*;
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
 
 public class GroupingEngine {
 
+    /** Marks a folder created by an export, so a later subfolder scan doesn't pick up the copies. */
+    static final String EXPORT_MARKER = ".cullergrader-export";
+
+    private boolean includeSubfolders = AppConstants.INCLUDE_SUBFOLDERS;
+
+    public boolean isIncludeSubfolders() {
+        return includeSubfolders;
+    }
+
+    public void setIncludeSubfolders(boolean includeSubfolders) {
+        this.includeSubfolders = includeSubfolders;
+    }
+
+    private void collectImageFiles(File folder, List<File> imageFiles, Set<String> visited) {
+        // guards against Windows junctions that point back up the tree
+        try {
+            if (!visited.add(folder.toPath().toRealPath().toString())) {
+                return;
+            }
+        } catch (IOException e) {
+            logMessage("couldn't open folder: " + folder.getAbsolutePath());
+            return;
+        }
+
+        File[] entries = folder.listFiles();
+        if (entries == null) {
+            logMessage("couldn't read folder: " + folder.getAbsolutePath());
+            return;
+        }
+        Arrays.sort(entries);
+
+        for (File entry : entries) {
+            if (entry.isFile()) {
+                if (PhotoUtils.isImageFile(entry)) {
+                    imageFiles.add(entry);
+                }
+            } else if (includeSubfolders && entry.isDirectory() && shouldScan(entry)) {
+                collectImageFiles(entry, imageFiles, visited);
+            }
+        }
+    }
+
+    private boolean shouldScan(File folder) {
+        String name = folder.getName();
+        return !name.startsWith(".") // .Trashes, .thumbnails, etc.
+                && !name.equalsIgnoreCase("$RECYCLE.BIN")
+                && !Files.isSymbolicLink(folder.toPath())
+                && !new File(folder, EXPORT_MARKER).exists();
+    }
+
     public List<Photo> photoListFromFolder(File folder) {
-        File[] imageFiles = folder.listFiles((f) -> f.isFile() && PhotoUtils.isImageFile(f));
-        if (imageFiles == null) {
+        List<File> found = new ArrayList<>();
+        collectImageFiles(folder, found, new HashSet<>());
+        if (found.isEmpty()) {
             return Collections.emptyList();
         }
+        File[] imageFiles = found.toArray(new File[0]);
 
         HashManager hashManager = new HashManager();
         List<Photo> photoList = hashManager.hashAllPhotos(imageFiles);
@@ -26,7 +80,8 @@ public class GroupingEngine {
         // sort first by timestamp, and then by file name
         photoList.sort(Comparator
                 .comparingLong(Photo::getTimestamp)
-                .thenComparing(photo -> photo.getFile().getName()));
+                .thenComparing(photo -> photo.getFile().getName())
+                .thenComparing(Photo::getPath));
 
         return photoList;
     }

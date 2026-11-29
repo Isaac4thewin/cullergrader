@@ -18,7 +18,9 @@ import java.nio.file.StandardCopyOption;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -35,7 +37,23 @@ public class FileUtils {
             targetFolder.mkdirs();
         }
 
-        Map<String, Integer> filenameCounts = new HashMap<>();
+        // only mark folders that are new or empty, never one that already holds the user's files
+        String[] existing = targetFolder.list();
+        if (existing != null && existing.length == 0) {
+            try {
+                new File(targetFolder, GroupingEngine.EXPORT_MARKER).createNewFile();
+            } catch (IOException e) {
+                logMessage("couldn't mark export folder: " + targetFolder.getAbsolutePath());
+            }
+        }
+
+        // if originals live in the target folder, existing files there must not be overwritten
+        boolean holdsOriginals = photoGroups.stream()
+                .flatMap(group -> group.getPhotos().stream())
+                .anyMatch(photo -> isSameFile(photo.getFile().getAbsoluteFile().getParentFile(), targetFolder));
+
+        // lower case, because Windows and macOS filenames are usually case-insensitive
+        Set<String> usedNames = new HashSet<>();
 
         for (PhotoGroup group : photoGroups) {
             Set<Photo> selectedPhotos = group.getSelectedTakes();
@@ -51,14 +69,18 @@ public class FileUtils {
                 String baseName = getBaseName(originalName);
                 String extension = getExtension(originalName);
 
+                // already where it would be copied to
+                if (isSameFile(sourceFile, new File(targetFolder, originalName))) {
+                    usedNames.add(originalName.toLowerCase(Locale.ROOT));
+                    continue;
+                }
+
                 // Handle filename collisions
                 String finalName = originalName;
-                if (filenameCounts.containsKey(originalName)) {
-                    int count = filenameCounts.get(originalName);
-                    finalName = baseName + "_" + count + extension;
-                    filenameCounts.put(originalName, count + 1);
-                } else {
-                    filenameCounts.put(originalName, 1);
+                int count = 1;
+                while ((holdsOriginals && new File(targetFolder, finalName).exists())
+                        || !usedNames.add(finalName.toLowerCase(Locale.ROOT))) {
+                    finalName = baseName + "_" + count++ + extension;
                 }
 
                 File destinationFile = new File(targetFolder, finalName);
@@ -71,6 +93,14 @@ public class FileUtils {
                     logMessage("couldn't copy file: " + sourceFile.getAbsolutePath());
                 }
             }
+        }
+    }
+
+    private static boolean isSameFile(File a, File b) {
+        try {
+            return a.exists() && b.exists() && Files.isSameFile(a.toPath(), b.toPath());
+        } catch (IOException e) {
+            return false;
         }
     }
 

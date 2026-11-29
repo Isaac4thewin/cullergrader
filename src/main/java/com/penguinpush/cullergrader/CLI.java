@@ -24,6 +24,8 @@ public class CLI {
     private float timeThreshold = AppConstants.TIME_THRESHOLD_SECONDS;
     private float similarityThreshold = AppConstants.SIMILARITY_THRESHOLD_PERCENT;
 
+    private boolean recursive = AppConstants.INCLUDE_SUBFOLDERS;
+
     /**
      * Main entry point for CLI mode.
      *
@@ -122,6 +124,13 @@ public class CLI {
                 }
                 jsonPath = args[++i];
             }
+            // Subfolder scanning
+            else if (arg.equals("--recursive") || arg.equals("-r")) {
+                recursive = true;
+            }
+            else if (arg.equals("--no-recursive")) {
+                recursive = false;
+            }
             // Time threshold
             else if (arg.equals("--time") || arg.equals("-t")) {
                 if (i + 1 >= args.length) {
@@ -189,6 +198,7 @@ public class CLI {
         } else {
             System.out.println("Mode: Preview (no files will be exported)");
         }
+        System.out.println("Include subfolders: " + (recursive ? "yes" : "no"));
         System.out.println("Time threshold: " + timeThreshold + " seconds");
         System.out.println("Similarity threshold: " + similarityThreshold + "%");
         System.out.println();
@@ -196,6 +206,7 @@ public class CLI {
         // Load and hash photos
         System.out.println("Loading and hashing photos from: " + inputFolder.getAbsolutePath());
         GroupingEngine engine = new GroupingEngine();
+        engine.setIncludeSubfolders(recursive);
         List<Photo> photos = engine.photoListFromFolder(inputFolder);
 
         if (photos.isEmpty()) {
@@ -232,7 +243,7 @@ public class CLI {
             System.out.println("------------------------------------------------");
             for (int i = 0; i < groups.size(); i++) {
                 for (Photo selected : groups.get(i).getSelectedTakes()) {
-                    System.out.println("[Group " + i + "] " + selected.getFile().getName());
+                    System.out.println("[Group " + i + "] " + inputFolder.toPath().relativize(selected.getFile().toPath()));
                 }
             }
             System.out.println();
@@ -267,6 +278,8 @@ public class CLI {
         System.out.println("  -i, --input <path>         Input folder containing photos (required)");
         System.out.println("  -o, --output <path>        Output folder for best takes (optional, preview mode if omitted)");
         System.out.println("  -j, --json <path>          Export group information to JSON file (optional)");
+        System.out.println("  -r, --recursive            Include photos in subfolders (default: " + (AppConstants.INCLUDE_SUBFOLDERS ? "on" : "off") + ")");
+        System.out.println("      --no-recursive         Only scan the input folder itself");
         System.out.println("  -t, --time <seconds>       Time threshold in seconds (default: " + AppConstants.TIME_THRESHOLD_SECONDS + ")");
         System.out.println("  -s, --similarity <percent> Similarity threshold 0-100 (default: " + AppConstants.SIMILARITY_THRESHOLD_PERCENT + ")");
         System.out.println("  -h, --help                 Show this help message");

@@ -112,6 +112,8 @@ Pushing a version tag (e.g. `v1.1.0`, matching `<version>` in `pom.xml`) builds 
 ### 1. Open a Folder of Images
 Folders can be opened from `File > Open Folder` or with `Ctrl + O`. The first time images are computed, it may take a few minutes (but often less) to hash the images, depending on image count and disk speed. Hashes are cached for future use in `hashes.json` in Cullergrader's [data folder](#where-cullergrader-stores-its-files) (configurable via `CACHE_FILE`), so as long as this file stays intact, future computations of the same images will be nearly instant.
 
+Photos in subfolders are included too (switch this with `File > Include Subfolders`). Hidden folders, linked folders, and folders that Cullergrader exported into while they were empty are skipped.
+
 ![images/open_folder.png](images/open_folder.png)
 
 ### 2. Calibrate Grouping Settings
@@ -162,6 +164,7 @@ java -jar cullergrader.jar --input /path/to/photos --output /path/to/export
 | `--input` | `-i` | Input folder containing photos | Yes |
 | `--output` | `-o` | Output folder for best takes (preview mode if omitted) | No |
 | `--json` | `-j` | Export group information to JSON file | No |
+| `--recursive` | `-r` | Include subfolders (on by default; `--no-recursive` turns it off) | No |
 | `--time` | `-t` | Time threshold in seconds (default: 15) | No |
 | `--similarity` | `-s` | Similarity threshold 0-100 (default: 45) | No |
 | `--help` | `-h` | Show help message | No |
@@ -222,6 +225,7 @@ To keep everything somewhere else (for example, a portable install on a USB driv
     "CACHE_FILE": "hashes.json",
     "LOG_DIRECTORY": "logs",
     "DEFAULT_FOLDER_PATH": "",
+    "INCLUDE_SUBFOLDERS": true,
     "HASHING_ENABLED": true,
     "EXECUTOR_TIMEOUT_MINUTES": 60,
     "MAX_THREADS_RATIO": 2,
@@ -241,6 +245,7 @@ To keep everything somewhere else (for example, a portable install on a USB driv
 | `CACHE_FILE`                   | The name of the *file* used to store hash caches. Relative paths are inside the data folder; absolute paths are used as-is                                                                                                                 | `String`      |
 | `LOG_DIRECTORY`                | The name of the *folder* used to store logs. Relative paths are inside the data folder; absolute paths are used as-is                                                                                                                      | `String`      |
 | `DEFAULT_FOLDER_PATH`          | The default folder opened when importing images. Passed as a pathname in a File constructor. When empty, uses the systems `user.home` property                                                                                             | `String`      |
+| `INCLUDE_SUBFOLDERS`           | Whether photos in subfolders are scanned too. On by default; toggle for the current run with `File > Include Subfolders` | `boolean`     |
 | `HASHING_ENABLED`              | Whether or not hashing is used in grouping photos                                                                                                                                                                                          | `boolean`     |
 | `EXECUTOR_TIMEOUT_MINUTES`     | The amount of time, in minutes, before the hash manager times out and stops hashing photos                                                                                                                                                 | `int`         |
 | `MAX_THREADS_RATIO`            | The fraction of CPU threads the hasher is allowed to multithread. 2 means half your threads, 3 means a third, etc.                                                                                                                         | `int`         |

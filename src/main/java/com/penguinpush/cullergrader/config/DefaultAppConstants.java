@@ -6,6 +6,7 @@ public class DefaultAppConstants {
     public String LOG_DIRECTORY = "logs";
     public String DEFAULT_FOLDER_PATH = "";
 
+    public boolean INCLUDE_SUBFOLDERS = true;
     public boolean HASHING_ENABLED = true;
     public int EXECUTOR_TIMEOUT_MINUTES = 60;
     public int MAX_THREADS_RATIO = 2;

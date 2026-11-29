@@ -3,6 +3,14 @@
 All notable changes to Cullergrader are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Subfolder scanning, on by default: `File > Include Subfolders`, the `INCLUDE_SUBFOLDERS` config option, and the `--recursive` / `--no-recursive` CLI options.
+
+### Fixed
+- Exporting photos with the same filename can no longer overwrite another exported file or an original.
+
 ## [1.1.0] - 2026-11-17
 
 ### Added

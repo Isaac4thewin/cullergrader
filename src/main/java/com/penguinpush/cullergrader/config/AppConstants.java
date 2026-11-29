@@ -55,6 +55,7 @@ public class AppConstants {
     public static final String LOG_DIRECTORY = config.LOG_DIRECTORY;
     public static final String DEFAULT_FOLDER_PATH = config.DEFAULT_FOLDER_PATH;
 
+    public static final boolean INCLUDE_SUBFOLDERS = config.INCLUDE_SUBFOLDERS;
     public static final boolean HASHING_ENABLED = config.HASHING_ENABLED;
     public static final int EXECUTOR_TIMEOUT_MINUTES = config.EXECUTOR_TIMEOUT_MINUTES;
     public static final int MAX_THREADS_RATIO = config.MAX_THREADS_RATIO;

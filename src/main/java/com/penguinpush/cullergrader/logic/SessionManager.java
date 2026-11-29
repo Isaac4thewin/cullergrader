@@ -41,7 +41,7 @@ public class SessionManager {
         long savedAt;
         Float timeThresholdSeconds;
         Float similarityThresholdPercent;
-        // filename -> selected; every photo is recorded so deliberate de-selections are restored too
+        // path relative to the folder (just the filename at the top level) -> selected; every photo is recorded so deliberate de-selections are restored too
         Map<String, Boolean> selections = new LinkedHashMap<>();
 
         public Float getTimeThresholdSeconds() {
@@ -57,6 +57,14 @@ public class SessionManager {
      * @return the saved session for this folder, or null if there isn't one (or it can't be read)
      */
     public static Session load(File folder) {
+        Session session = read(folder);
+        if (session != null) {
+            logMessage("loaded saved progress for: " + folder.getAbsolutePath());
+        }
+        return session;
+    }
+
+    private static Session read(File folder) {
         File sessionFile = sessionFileFor(folder);
         if (!sessionFile.isFile()) {
             return null;
@@ -67,7 +75,6 @@ public class SessionManager {
             if (session == null || session.selections == null) {
                 return null;
             }
-            logMessage("loaded saved progress for: " + folder.getAbsolutePath());
             return session;
         } catch (IOException | JsonParseException e) {
             logMessage("couldn't read saved progress, ignoring it: " + sessionFile.getAbsolutePath());
@@ -85,9 +92,14 @@ public class SessionManager {
         session.savedAt = System.currentTimeMillis();
         session.timeThresholdSeconds = timeThreshold;
         session.similarityThresholdPercent = similarityThreshold;
+        // keep picks for photos that aren't loaded right now (e.g. subfolder scanning was switched off)
+        Session previous = read(folder);
+        if (previous != null) {
+            session.selections.putAll(previous.selections);
+        }
         for (PhotoGroup group : groups) {
             for (Photo photo : group.getPhotos()) {
-                session.selections.put(photo.getFile().getName(), photo.isSelected());
+                session.selections.put(keyFor(folder, photo), photo.isSelected());
             }
         }
 
@@ -117,7 +129,7 @@ public class SessionManager {
      * re-grouping with different thresholds). Groups made entirely of photos added since the last save
      * keep the default selection strategy.
      */
-    public static void apply(Session session, List<PhotoGroup> groups) {
+    public static void apply(Session session, File folder, List<PhotoGroup> groups) {
         if (session == null || groups == null) {
             return;
         }
@@ -125,7 +137,7 @@ public class SessionManager {
         for (PhotoGroup group : groups) {
             boolean seenBefore = false;
             for (Photo photo : group.getPhotos()) {
-                if (session.selections.containsKey(photo.getFile().getName())) {
+                if (session.selections.containsKey(keyFor(folder, photo))) {
                     seenBefore = true;
                     break;
                 }
@@ -136,11 +148,16 @@ public class SessionManager {
 
             group.clearSelections();
             for (Photo photo : group.getPhotos()) {
-                if (Boolean.TRUE.equals(session.selections.get(photo.getFile().getName()))) {
+                if (Boolean.TRUE.equals(session.selections.get(keyFor(folder, photo)))) {
                     group.addSelectedTake(photo);
                 }
             }
         }
+    }
+
+    private static String keyFor(File folder, Photo photo) {
+        Path relative = folder.toPath().toAbsolutePath().relativize(photo.getFile().toPath().toAbsolutePath());
+        return relative.toString().replace(File.separatorChar, '/');
     }
 
     private static File sessionFileFor(File folder) {

@@ -51,6 +51,16 @@ public class GroupGridFrame extends JFrame {
     }
 
     private void initComponentProperties() {
+        // added here rather than in initComponents(), which is generated from the .form file
+        JCheckBoxMenuItem includeSubfolders = new JCheckBoxMenuItem("Include Subfolders", groupingEngine.isIncludeSubfolders());
+        includeSubfolders.addActionListener(e -> {
+            groupingEngine.setIncludeSubfolders(includeSubfolders.isSelected());
+            if (importDirectory != null) {
+                jReloadButton.doClick();
+            }
+        });
+        jMenu.insert(includeSubfolders, 1);
+
         jTimestampSpinner.setValue(AppConstants.TIME_THRESHOLD_SECONDS);
         jSimilaritySpinner.setValue(AppConstants.SIMILARITY_THRESHOLD_PERCENT);
 
@@ -316,7 +326,7 @@ public class GroupGridFrame extends JFrame {
             }
 
             List<PhotoGroup> groups = FileUtils.loadFolder(importDirectory, groupingEngine, (float) jTimestampSpinner.getValue(), (float) jSimilaritySpinner.getValue());
-            SessionManager.apply(session, groups);
+            SessionManager.apply(session, importDirectory, groups);
             loadFrame(groups);
 
             SwingUtilities.invokeLater(() -> {
@@ -342,7 +352,7 @@ public class GroupGridFrame extends JFrame {
         SessionManager.Session session = SessionManager.load(importDirectory);
 
         List<PhotoGroup> groups = FileUtils.loadFolder(importDirectory, groupingEngine, (float) jTimestampSpinner.getValue(), (float) jSimilaritySpinner.getValue());
-        SessionManager.apply(session, groups);
+        SessionManager.apply(session, importDirectory, groups);
         loadFrame(groups);
         saveSession(); // record the new thresholds
 
